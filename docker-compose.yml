@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # Xantuus AI API
+  xantuus-api:
+    build: .
+    container_name: xantuus-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://xantuus:xantuus@postgres:5432/xantuus_ai
+      - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=production
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: xantuus-postgres
+    environment:
+      - POSTGRES_DB=xantuus_ai
+      - POSTGRES_USER=xantuus
+      - POSTGRES_PASSWORD=xantuus
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+  # Redis for caching and state management
+  redis:
+    image: redis:7-alpine
+    container_name: xantuus-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  # ChromaDB for vector storage
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: xantuus-chromadb
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  chroma_data:
